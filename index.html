@@ -1,41 +1,89 @@
-"use client"
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>File Uploader</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans">
 
-import { useState } from "react"
-import { createClient } from "@supabase/supabase-js"
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-)
-
-export default function Home() {
-  const [file, setFile] = useState(null)
-  const [message, setMessage] = useState("")
-
-  const uploadFile = async () => {
-    if (!file) return
-
-    const { data, error } = await supabase.storage
-      .from("audio")
-      .upload(`private/${file.name}`, file)
-
-    if (error) {
-      setMessage("Upload failed")
-    } else {
-      setMessage("Upload successful")
-    }
-  }
-
-  return (
-    <div style={{ padding: 40 }}>
-      <h1>Private Audio Upload</h1>
-      <input
-        type="file"
-        accept="audio/*"
-        onChange={(e) => setFile(e.target.files[0])}
-      />
-      <button onClick={uploadFile}>Upload</button>
-      <p>{message}</p>
+  <!-- Header -->
+  <header class="bg-blue-600 text-white py-4 shadow-md">
+    <div class="container mx-auto text-center">
+      <h1 class="text-2xl font-bold">SuperUploader</h1>
+      <p class="text-sm mt-1">Upload your files safely with Supabase</p>
     </div>
-  )
-}
+  </header>
+
+  <!-- Main Upload Area -->
+  <main class="container mx-auto mt-10">
+    <div class="bg-white p-6 rounded-lg shadow-md max-w-md mx-auto">
+      <label 
+        for="fileInput" 
+        class="flex flex-col items-center justify-center border-2 border-dashed border-gray-400 p-6 cursor-pointer hover:border-blue-500 transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1M12 12v6m0 0l3-3m-3 3l-3-3M8 7h8l-4-4-4 4z" />
+        </svg>
+        <span class="mt-2 text-gray-600">Click to select files or drag them here</span>
+      </label>
+      <input type="file" id="fileInput" multiple class="hidden">
+      <button id="uploadBtn" class="mt-4 w-full bg-blue-600 text-white py-2 rounded-lg disabled:opacity-50" disabled>Upload</button>
+    </div>
+
+    <!-- Uploaded Files List -->
+    <div id="fileList" class="mt-6 max-w-md mx-auto space-y-2"></div>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const fileList = document.getElementById('fileList');
+    let selectedFiles = [];
+
+    fileInput.addEventListener('change', () => {
+      selectedFiles = Array.from(fileInput.files);
+      uploadBtn.disabled = selectedFiles.length === 0;
+
+      fileList.innerHTML = selectedFiles.map((file, idx) => `
+        <div class="flex justify-between items-center bg-gray-100 p-2 rounded">
+          <span>${file.name}</span>
+          <button class="text-red-500" onclick="removeFile(${idx})">Remove</button>
+        </div>
+      `).join('');
+    });
+
+    function removeFile(idx) {
+      selectedFiles.splice(idx, 1);
+      uploadBtn.disabled = selectedFiles.length === 0;
+      fileList.innerHTML = selectedFiles.map((file, i) => `
+        <div class="flex justify-between items-center bg-gray-100 p-2 rounded">
+          <span>${file.name}</span>
+          <button class="text-red-500" onclick="removeFile(${i})">Remove</button>
+        </div>
+      `).join('');
+    }
+
+    uploadBtn.addEventListener('click', async () => {
+      if (selectedFiles.length === 0) return;
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = 'Uploading...';
+
+      for (const file of selectedFiles) {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        await fetch('/upload', { // your Node upload endpoint
+          method: 'POST',
+          body: formData
+        });
+      }
+
+      alert('Files uploaded successfully!');
+      selectedFiles = [];
+      fileList.innerHTML = '';
+      uploadBtn.textContent = 'Upload';
+    });
+  </script>
+</body>
+</html>
