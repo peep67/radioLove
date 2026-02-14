@@ -1,0 +1,41 @@
+"use client"
+
+import { useState } from "react"
+import { createClient } from "@supabase/supabase-js"
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+)
+
+export default function Home() {
+  const [file, setFile] = useState(null)
+  const [message, setMessage] = useState("")
+
+  const uploadFile = async () => {
+    if (!file) return
+
+    const { data, error } = await supabase.storage
+      .from("audio")
+      .upload(`private/${file.name}`, file)
+
+    if (error) {
+      setMessage("Upload failed")
+    } else {
+      setMessage("Upload successful")
+    }
+  }
+
+  return (
+    <div style={{ padding: 40 }}>
+      <h1>Private Audio Upload</h1>
+      <input
+        type="file"
+        accept="audio/*"
+        onChange={(e) => setFile(e.target.files[0])}
+      />
+      <button onClick={uploadFile}>Upload</button>
+      <p>{message}</p>
+    </div>
+  )
+}
